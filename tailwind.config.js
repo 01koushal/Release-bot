@@ -5,7 +5,7 @@ export default {
     extend: {
       fontFamily: { sans: ['"Schibsted Grotesk Variable"', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
       colors: {
-        bg: '#08090B', side: '#0B0C0F', card: '#111318', raised: '#171A21',
+        bg: '#08090D', side: '#0B0D12', card: '#101219', raised: '#151923',
         accent: 'rgb(var(--accent) / <alpha-value>)',
         accent2: 'rgb(var(--accent2) / <alpha-value>)',
         ok: '#34D399', warn: '#FBBF24', bad: '#F87171',

@@ -15,10 +15,11 @@ const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good 
 
 function Stat({ label, value, note }: { label: string; value: number; note: string }) {
   return (
-    <Card className="p-5">
-      <div className="text-sm text-zinc-400">{label}</div>
-      <div className="mt-2 text-4xl font-semibold tabular-nums tracking-tight">{value}</div>
-      <div className="mt-1 text-xs text-zinc-500">{note}</div>
+    <Card className="premium-hover relative overflow-hidden p-5">
+      <div className="absolute right-0 top-0 h-20 w-24 bg-accent/[0.06] blur-2xl" aria-hidden />
+      <div className="relative text-[13px] text-zinc-400">{label}</div>
+      <div className="relative mt-3 text-[38px] font-semibold tabular-nums tracking-[-.05em] text-zinc-50">{value}</div>
+      <div className="relative mt-1 text-xs text-zinc-500">{note}</div>
     </Card>
   );
 }
@@ -61,7 +62,7 @@ export default function Overview() {
       ) : (
         <>
           <div className="grid gap-4 lg:grid-cols-3">
-            <Card className="relative overflow-hidden lg:col-span-2">
+            <Card className="premium-hover relative overflow-hidden lg:col-span-2">
               <Radar />
               <div className="relative flex flex-col gap-5 p-5 sm:flex-row">
                 <Thumb src={latest.thumbnail} alt="" className="aspect-video w-full shrink-0 rounded-lg sm:w-60" />
@@ -77,7 +78,7 @@ export default function Overview() {
               </div>
             </Card>
             <Card className="p-5">
-              <SectionTitle title="Automation health" />
+              <SectionTitle title="Automation health" hint="Live signal from the latest fetch" />
               <div className="divide-y divide-white/[0.06]">
                 {[health.api, health.youtube, health.discord].map((h) => <StatusRow key={h.label} {...h} detail={undefined} />)}
               </div>

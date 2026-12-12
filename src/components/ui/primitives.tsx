@@ -20,8 +20,8 @@ export function SectionTitle({ title, hint, action }: { title: string; hint?: st
 
 export function PageHeader({ title, sub, action }: { title: string; sub?: ReactNode; action?: ReactNode }) {
   return (
-    <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div><h1 className="text-[28px] font-semibold leading-tight tracking-tight">{title}</h1>{sub && <p className="mt-1.5 max-w-xl text-[15px] text-zinc-400">{sub}</p>}</div>
+    <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
+      <div><h1 className="text-[26px] font-semibold leading-tight tracking-[-.035em] text-zinc-50">{title}</h1>{sub && <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-zinc-400">{sub}</p>}</div>
       {action}
     </header>
   );
@@ -30,7 +30,7 @@ export function PageHeader({ title, sub, action }: { title: string; sub?: ReactN
 export function Button({ variant = 'ghost', className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'ghost' }) {
   return (
     <button {...p} className={cx('focus-ring inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:opacity-50',
-      variant === 'primary' ? 'bg-accent text-white hover:bg-accent/90' : 'border hairline bg-white/[0.03] text-zinc-200 hover:bg-white/[0.07]', className)} />
+      variant === 'primary' ? 'bg-accent text-white shadow-[0_4px_20px_-8px_rgb(var(--accent)/.8)] hover:bg-accent/90' : 'border hairline bg-white/[0.03] text-zinc-200 hover:border-white/15 hover:bg-white/[0.07]', className)} />
   );
 }
 
