@@ -1,0 +1,621 @@
+{
+  "name": "ReleaseRadar",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCSal9BY0E0rr7zDW492LsQQ",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        368,
+        0
+      ],
+      "id": "d8c1bdc4-b88a-459e-aa00-8f98fb4e2846",
+      "name": "HTTP Request",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.xml",
+      "typeVersion": 1,
+      "position": [
+        576,
+        0
+      ],
+      "id": "3b532f9d-c6dd-4f0a-96da-0e7de431ba3a",
+      "name": "XML"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "feed.entry",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        784,
+        0
+      ],
+      "id": "da38f36c-6a7f-4ca0-b773-0c69b3a60285",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst entry = $json[\"feed.entry\"] ?? $json;\n\nconst videoId = entry[\"yt:videoId\"];\n\nconst media = entry[\"media:group\"] ?? {};\n\nconst link = entry.link;\n\nconst videoUrl = Array.isArray(link)\n  ? link.find(l => l.rel === \"alternate\")?.href\n  : link?.href;\n\nreturn {\n  json: {\n    videoId,\n    title: entry.title,\n    channel: entry.author?.name ?? \"FactActVibe\",\n    videoUrl: videoUrl ?? `https://www.youtube.com/watch?v=${videoId}`,\n    thumbnail: media[\"media:thumbnail\"]?.url,\n    description: media[\"media:description\"] ?? \"\",\n    publishedAt: entry.published,\n    source: \"youtube\"\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        992,
+        0
+      ],
+      "id": "cb364359-dd19-4c06-b859-3d6ac4087936",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "value": "8IN49hRsnP3afoGl",
+          "mode": "list",
+          "cachedResultName": "ReleaseRadar_Releases",
+          "cachedResultUrl": "/projects/Rh7IBlQ3bupWkrL6/datatables/8IN49hRsnP3afoGl"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "videoId",
+              "keyValue": "={{ $json.videoId }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1200,
+        0
+      ],
+      "id": "1a707b61-d70b-4010-80f3-69b189001424",
+      "name": "If row does not exist"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst video = $json;\n\nreturn {\n  json: {\n    content: \"🚀 **A new release is live!**\",\n    embeds: [\n      {\n        title: video.title,\n        url: video.videoUrl,\n        description: `A new video has been published on **${video.channel}**.`,\n        color: 5793266,\n        thumbnail: {\n          url: video.thumbnail\n        },\n        fields: [\n          {\n            name: \"📺 Channel\",\n            value: video.channel,\n            inline: true\n          },\n          {\n            name: \"📅 Published\",\n            value: video.publishedAt,\n            inline: true\n          }\n        ],\n        footer: {\n          text: \"ReleaseRadar • Automated Release Monitor\"\n        }\n      }\n    ]\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1392,
+        0
+      ],
+      "id": "07ec8353-73bd-472e-af22-3088ff30d21e",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://discord.com/api/webhooks/1581015177938075699/cU439s5Nrph4xuHsdyZZ-alEfV5HtsHjzbmBZj7a3Btr3cxXCTzRm_Kz2NurJAmLG5H9",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1584,
+        16
+      ],
+      "id": "bd9c6fa5-1ee4-4805-9866-69ada7a5a3cf",
+      "name": "HTTP Request1",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        128,
+        0
+      ],
+      "id": "7b297262-2148-4930-bc19-9ebbc216f2c8",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "8IN49hRsnP3afoGl",
+          "mode": "list",
+          "cachedResultName": "ReleaseRadar_Releases",
+          "cachedResultUrl": "/projects/Rh7IBlQ3bupWkrL6/datatables/8IN49hRsnP3afoGl"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "videoId": "={{ $('Code').item.json.videoId }}",
+            "title": "={{ $('Code').item.json.title }}",
+            "channel": "={{ $('Code').item.json.channel }}",
+            "videoUrl": "={{ $('Code').item.json.videoUrl }}",
+            "thumbnail": "={{ $('Code').item.json.thumbnail }}",
+            "publishedAt": "={{ $('Code').item.json.publishedAt }}",
+            "status": "delivered",
+            "deliveredAt": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "videoId",
+              "displayName": "videoId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "videoUrl",
+              "displayName": "videoUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "thumbnail",
+              "displayName": "thumbnail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "publishedAt",
+              "displayName": "publishedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "deliveredAt",
+              "displayName": "deliveredAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1776,
+        16
+      ],
+      "id": "6d67d665-5217-4304-ba8c-b693d9f039a4",
+      "name": "Insert row"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "8IN49hRsnP3afoGl",
+          "mode": "list",
+          "cachedResultName": "ReleaseRadar_Releases",
+          "cachedResultUrl": "/projects/Rh7IBlQ3bupWkrL6/datatables/8IN49hRsnP3afoGl"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "videoId": "={{ $json.videoId }}",
+            "title": "={{ $json.title }}",
+            "channel": "={{ $json.channel }}",
+            "videoUrl": "={{ $json.videoUrl }}",
+            "thumbnail": "={{ $json.thumbnail }}",
+            "publishedAt": "={{ $json.publishedAt }}",
+            "status": "baseline"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "videoId",
+              "displayName": "videoId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "videoUrl",
+              "displayName": "videoUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "thumbnail",
+              "displayName": "thumbnail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "publishedAt",
+              "displayName": "publishedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "deliveredAt",
+              "displayName": "deliveredAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        976,
+        -192
+      ],
+      "id": "a174a910-2d2f-460d-a07a-cd55dbf675e2",
+      "name": "Insert row1"
+    },
+    {
+      "parameters": {
+        "path": "releaseradar/releases",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        320,
+        208
+      ],
+      "id": "f6399671-7ee9-4984-af53-4134e5d33e0d",
+      "name": "Webhook",
+      "webhookId": "ac35d860-2f0f-449e-87c5-037eaed2e676"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "8IN49hRsnP3afoGl",
+          "mode": "list",
+          "cachedResultName": "ReleaseRadar_Releases",
+          "cachedResultUrl": "/projects/Rh7IBlQ3bupWkrL6/datatables/8IN49hRsnP3afoGl"
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        528,
+        208
+      ],
+      "id": "8dc3c8e2-1328-418c-9ec7-271e2176718a",
+      "name": "Get row(s)"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $input.all().map(item => item.json) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        736,
+        208
+      ],
+      "id": "c270c9f3-1cdb-46ff-a443-31ba34f13650",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "channelId": "UCSal9BY0E0rr7zDW492LsQQ",
+        "part": [
+          "contentDetails"
+        ]
+      },
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        512,
+        -192
+      ],
+      "id": "0ec6f790-7b88-46d0-8844-669516c0bcf2",
+      "name": "Get a channel",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "resource": "playlistItem",
+        "operation": "getAll",
+        "part": [
+          "snippet"
+        ],
+        "limit": 10,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        720,
+        -192
+      ],
+      "id": "9f4ecc68-481d-4608-a5da-c015e31682ac",
+      "name": "Get many playlist items",
+      "disabled": true
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "XML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "XML": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "If row does not exist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If row does not exist": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert row1": {
+      "main": [
+        []
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a channel": {
+      "main": [
+        [
+          {
+            "node": "Get many playlist items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "94bb9272-9197-40fb-9b37-dac710fc3021",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d0e1a3bd9b7dfc35db322f7ca5c19a25c774fbd6474e794521b8c68ac320a1c4"
+  },
+  "id": "UW8WZLVo3hDQnwRY",
+  "tags": []
+}
