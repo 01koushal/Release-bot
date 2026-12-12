@@ -53,7 +53,16 @@ function ParticleField() {
     let width = 0;
     let height = 0;
     let running = false;
-    let points: { x: number; y: number; vx: number; vy: number; alpha: number }[] = [];
+    let cursor = { x: -1000, y: -1000, targetX: -1000, targetY: -1000, active: false };
+    let points: { x: number; y: number; vx: number; vy: number; driftX: number; driftY: number; alpha: number }[] = [];
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse') return;
+      const bounds = canvas.getBoundingClientRect();
+      cursor.targetX = event.clientX - bounds.left;
+      cursor.targetY = event.clientY - bounds.top;
+      cursor.active = true;
+    };
+    const onPointerLeave = () => { cursor.active = false; };
     const resize = () => {
       const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
       width = canvas.clientWidth;
@@ -62,13 +71,31 @@ function ParticleField() {
       canvas.height = height * ratio;
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       const count = Math.min(65, Math.max(24, Math.floor(width * height / 22000)));
-      points = Array.from({ length: count }, () => ({ x: Math.random() * width, y: Math.random() * height, vx: (Math.random() - .5) * .16, vy: (Math.random() - .5) * .16, alpha: .14 + Math.random() * .35 }));
+      points = Array.from({ length: count }, () => ({ x: Math.random() * width, y: Math.random() * height, vx: 0, vy: 0, driftX: (Math.random() - .5) * .16, driftY: (Math.random() - .5) * .16, alpha: .14 + Math.random() * .35 }));
     };
     const draw = () => {
       if (document.hidden || document.documentElement.classList.contains('reduce-motion')) { running = false; return; }
       ctx.clearRect(0, 0, width, height);
+      cursor.x += (cursor.targetX - cursor.x) * .09;
+      cursor.y += (cursor.targetY - cursor.y) * .09;
+      if (cursor.active) {
+        const glow = ctx.createRadialGradient(cursor.x, cursor.y, 0, cursor.x, cursor.y, 230);
+        glow.addColorStop(0, 'rgba(139, 92, 246, 0.075)');
+        glow.addColorStop(.48, 'rgba(34, 211, 238, 0.025)');
+        glow.addColorStop(1, 'rgba(139, 92, 246, 0)');
+        ctx.fillStyle = glow; ctx.fillRect(cursor.x - 230, cursor.y - 230, 460, 460);
+      }
       for (let i = 0; i < points.length; i++) {
-        const p = points[i]; p.x += p.vx; p.y += p.vy;
+        const p = points[i];
+        if (cursor.active) {
+          const dx = p.x - cursor.x; const dy = p.y - cursor.y; const distance = Math.hypot(dx, dy);
+          if (distance > 0 && distance < 145) {
+            const force = (1 - distance / 145) * .012;
+            p.vx += (dx / distance) * force; p.vy += (dy / distance) * force;
+          }
+        }
+        p.vx *= .92; p.vy *= .92;
+        p.x += p.driftX + p.vx; p.y += p.driftY + p.vy;
         if (p.x < 0 || p.x > width) p.vx *= -1;
         if (p.y < 0 || p.y > height) p.vy *= -1;
         ctx.beginPath(); ctx.arc(p.x, p.y, 1, 0, Math.PI * 2);
@@ -82,13 +109,22 @@ function ParticleField() {
     };
     const start = () => { if (!running && !document.hidden && !document.documentElement.classList.contains('reduce-motion')) { running = true; frame = requestAnimationFrame(draw); } };
     const visibility = () => { if (document.hidden) { running = false; cancelAnimationFrame(frame); } else start(); };
+    const pointerQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
+    if (pointerQuery.matches) {
+      window.addEventListener('pointermove', onPointerMove, { passive: true });
+      window.addEventListener('pointerleave', onPointerLeave);
+    }
     const motion = new MutationObserver(start);
     motion.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     document.addEventListener('visibilitychange', visibility);
     resize();
     const observer = new ResizeObserver(resize); observer.observe(canvas);
     start();
-    return () => { cancelAnimationFrame(frame); observer.disconnect(); motion.disconnect(); document.removeEventListener('visibilitychange', visibility); };
+    return () => {
+      cancelAnimationFrame(frame); observer.disconnect(); motion.disconnect();
+      document.removeEventListener('visibilitychange', visibility);
+      window.removeEventListener('pointermove', onPointerMove); window.removeEventListener('pointerleave', onPointerLeave);
+    };
   }, []);
   return <canvas ref={canvasRef} aria-hidden="true" />;
 }
